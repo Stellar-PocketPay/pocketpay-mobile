@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { normalizeRecentRecipient } from '../../utils/recentRecipients';
 
 export interface Contact {
   id: string;
@@ -49,10 +50,13 @@ export const useContactStore = create<ContactState>()(
       }),
 
       addRecentRecipient: (address) => {
+        const normalized = normalizeRecentRecipient(address);
+        if (!normalized) return;
         const current = get().recentRecipients;
-        // Move to front if exists, otherwise add to front and slice to 5
-        const filtered = current.filter(a => a !== address);
-        set({ recentRecipients: [address, ...filtered].slice(0, 5) });
+        const filtered = current.filter(
+          (a) => a.toUpperCase() !== normalized.toUpperCase()
+        );
+        set({ recentRecipients: [normalized, ...filtered].slice(0, 10) });
       },
 
       getContactByAddress: (address) => 

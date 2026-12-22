@@ -15,6 +15,7 @@ import { formatAmount } from '../src/utils/amount';
 import { resolveAddressLabel } from '../src/utils/contacts';
 import { WALLET_SECRET_ACCESS_MESSAGE } from '../src/utils/walletStorageErrors';
 import { useAppStore } from '../src/store/appStore';
+import { useContactStore } from '../src/features/contacts/contactStore';
 import {
   ArrowRight,
   Smartphone,
@@ -172,6 +173,8 @@ export default function ReviewTransactionScreen() {
       );
       store.enterSubmitting();
       store.enterConfirming();
+
+      useContactStore.getState().addRecentRecipient(destination.trim());
 
       addPendingTransaction(result.hash, {
         id: result.hash,

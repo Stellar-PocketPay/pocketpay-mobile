@@ -33,3 +33,4 @@ export { FundingStatusBanner } from "./FundingStatusBanner";
 export type { FundingStatusBannerProps } from "./FundingStatusBanner";
 export { VaultErrorBanner } from "./VaultErrorBanner";
 export type { VaultErrorBannerProps } from "./VaultErrorBanner";
+export { RecentRecipients } from "./RecentRecipients";

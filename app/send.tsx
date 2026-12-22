@@ -36,9 +36,11 @@ import {
   User,
   Info,
 } from "lucide-react-native";
-import { ScreenHeader } from "@/components";
+import { ScreenHeader, RecentRecipients } from "@/components";
 import { useNetworkState } from "../src/hooks/useNetworkState";
 import { NetworkStatusBanner } from "../src/components/NetworkStatusBanner";
+import { buildRecentRecipients } from "../src/utils/recentRecipients";
+import { normalizeAddress } from "../src/utils/address";
 
 interface FieldErrors {
   destination?: string;
@@ -59,7 +61,17 @@ export default function SendScreen() {
   const { publicKey, getSecretKey, refreshWalletData, balance, fundingStatus, error } =
     useWalletStore();
   const contacts = useAppStore((state) => state.contacts);
-  const { getContactByAddress, addRecentRecipient } = useContactStore();
+  const { getContactByAddress, recentRecipients } = useContactStore();
+  const recentRecipientItems = useMemo(
+    () =>
+      buildRecentRecipients(recentRecipients, (address) => {
+        const savedContact = contacts.find(
+          (c) => normalizeAddress(c.publicKey) === normalizeAddress(address)
+        );
+        return savedContact?.name ?? getContactByAddress(address)?.name;
+      }),
+    [recentRecipients, contacts, getContactByAddress]
+  );
   const { state: networkState, disableWriteActions, retry } = useNetworkState({ error });
 
   const isUnfunded = fundingStatus === 'unfunded';
@@ -114,6 +126,11 @@ export default function SendScreen() {
       ...prev,
       destination: validateAddress(contactPublicKey, publicKey) ?? undefined,
     }));
+    setShowContactPicker(false);
+  };
+
+  const handleSelectRecentRecipient = (address: string) => {
+    handleDestinationChange(address);
     setShowContactPicker(false);
   };
 
@@ -238,6 +255,14 @@ export default function SendScreen() {
               Choose from saved contacts
             </Text>
           </TouchableOpacity>
+
+          <View style={styles.recentRecipientsContainer}>
+            <RecentRecipients
+              recipients={recentRecipientItems}
+              onSelect={handleSelectRecentRecipient}
+              selectedAddress={destination}
+            />
+          </View>
 
           {destinationContact?.isContact ? (
             <View style={styles.contactMatch}>
@@ -365,6 +390,9 @@ const createStyles = (colors: ThemeColors) =>
       color: colors.primary,
       fontWeight: "600",
       fontSize: 14,
+    },
+    recentRecipientsContainer: {
+      marginTop: SIZES.md,
     },
     contactList: {
       marginTop: SIZES.xs,
