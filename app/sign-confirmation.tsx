@@ -171,12 +171,14 @@ export default function SignConfirmationScreen() {
                 </Text>
               )}
               <Text
+                selectable
                 style={[
                   styles.detailValue,
+                  styles.addressValue,
                   destinationContact?.isContact && styles.detailValueSecondary,
                 ]}
               >
-                {truncateAddress(destination, 6)}
+                {destination.trim()}
               </Text>
             </View>
           </View>
@@ -372,6 +374,11 @@ function createStyles(colors: ThemeColors) {
       fontSize: 12,
       color: colors.textSecondary,
       marginTop: 2,
+    },
+    addressValue: {
+      fontFamily: 'monospace',
+      fontSize: 12,
+      lineHeight: 18,
     },
     contactLabel: {
       fontSize: 14,
