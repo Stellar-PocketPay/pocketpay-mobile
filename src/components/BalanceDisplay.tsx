@@ -11,14 +11,16 @@
  * accessibilityRole="alert" for the unavailable state.
  */
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator, TouchableOpacity } from 'react-native';
-import { RefreshCw, AlertTriangle, EyeOff } from 'lucide-react-native';
+import { RefreshCw, AlertTriangle, EyeOff, Copy, Check } from 'lucide-react-native';
 import { SIZES, RADIUS, ThemeColors } from '../constants/theme';
 import { useTheme } from '../hooks/useTheme';
 import type { BalanceState } from '../types/balance';
 import { describeBalanceState } from '../types/balance';
 import { formatAmount } from '../utils/amount';
+import { useCopyToClipboard } from '../utils/clipboard';
+import { CopyFeedbackBanner } from './CopyFeedbackBanner';
 
 export interface BalanceDisplayProps {
   /** The current balance state. */
@@ -36,6 +38,58 @@ export interface BalanceDisplayProps {
   /** Optional last-refreshed timestamp (epoch ms). */
   lastRefreshed?: number | null | undefined;
 }
+
+const PublicKeyWithCopy: React.FC<{ publicKey: string }> = ({ publicKey }) => {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  const { copy, copiedField, reset } = useCopyToClipboard();
+  const [copyFailed, setCopyFailed] = useState(false);
+
+  const handleCopy = async () => {
+    setCopyFailed(false);
+    const result = await copy(publicKey, 'publicKey');
+    if (!result.ok) {
+      setCopyFailed(true);
+    }
+  };
+
+  const handleDismiss = () => {
+    reset();
+    setCopyFailed(false);
+  };
+
+  const copied = copiedField === 'publicKey';
+
+  return (
+    <>
+      <View style={styles.publicKeyRow}>
+        <Text style={styles.publicKey} numberOfLines={1} ellipsizeMode="middle">
+          {publicKey}
+        </Text>
+        <TouchableOpacity
+          onPress={handleCopy}
+          accessibilityRole="button"
+          accessibilityLabel="Copy public key"
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          testID="copy-public-key-btn"
+        >
+          {copied ? (
+            <Check color={colors.success} size={16} />
+          ) : (
+            <Copy color={colors.textSecondary} size={16} />
+          )}
+        </TouchableOpacity>
+      </View>
+      <CopyFeedbackBanner
+        status={copyFailed ? 'error' : copied ? 'success' : null}
+        successMessage="Public key copied to clipboard"
+        errorMessage="Couldn't copy public key. Select the address and copy it manually."
+        onDismiss={handleDismiss}
+        testID="wallet-copy-feedback"
+      />
+    </>
+  );
+};
 
 function formatRelativeTime(timestamp: number): string {
   const seconds = Math.floor((Date.now() - timestamp) / 1000);
@@ -69,11 +123,7 @@ export const BalanceDisplay: React.FC<BalanceDisplayProps> = ({
           <ActivityIndicator color={colors.primary} size="small" style={{ marginRight: SIZES.sm }} />
           <Text style={styles.loadingText}>{copy.title}</Text>
         </View>
-        {publicKey ? (
-          <Text style={styles.publicKey} numberOfLines={1} ellipsizeMode="middle">
-            {publicKey}
-          </Text>
-        ) : null}
+        {publicKey ? <PublicKeyWithCopy publicKey={publicKey} /> : null}
       </View>
     );
   }
@@ -91,11 +141,7 @@ export const BalanceDisplay: React.FC<BalanceDisplayProps> = ({
           <Text style={styles.unavailableTitle}>{copy.title}</Text>
         </View>
         <Text style={styles.unavailableMessage}>{copy.message}</Text>
-        {publicKey ? (
-          <Text style={styles.publicKey} numberOfLines={1} ellipsizeMode="middle">
-            {publicKey}
-          </Text>
-        ) : null}
+        {publicKey ? <PublicKeyWithCopy publicKey={publicKey} /> : null}
         {onRetry && copy.retryLabel ? (
           <TouchableOpacity
             style={styles.retryButton}
@@ -128,11 +174,7 @@ export const BalanceDisplay: React.FC<BalanceDisplayProps> = ({
       <Text style={[styles.balanceValue, isZero && styles.balanceZero]}>
         {formatAmount(balance)} XLM
       </Text>
-      {publicKey ? (
-        <Text style={styles.publicKey} numberOfLines={1} ellipsizeMode="middle">
-          {publicKey}
-        </Text>
-      ) : null}
+      {publicKey ? <PublicKeyWithCopy publicKey={publicKey} /> : null}
       {lastRefreshed != null && (
         <View style={styles.lastRefreshedRow}>
           <RefreshCw color={colors.textMuted} size={12} />
@@ -182,15 +224,20 @@ const createStyles = (colors: ThemeColors) =>
     balanceZero: {
       color: colors.textMuted,
     },
-    publicKey: {
-      color: colors.textMuted,
-      fontSize: 12,
+    publicKeyRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: SIZES.xs,
       backgroundColor: colors.background,
       paddingHorizontal: SIZES.md,
       paddingVertical: SIZES.xs,
       borderRadius: RADIUS.round,
-      overflow: 'hidden',
       maxWidth: '100%',
+    },
+    publicKey: {
+      color: colors.textMuted,
+      fontSize: 12,
+      flexShrink: 1,
     },
     lastRefreshedRow: {
       flexDirection: 'row',

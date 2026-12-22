@@ -12,12 +12,14 @@ import QRCode from "react-native-qrcode-svg";
 import { useCopyToClipboard } from "../src/utils/clipboard";
 import { useNetworkState } from "../src/hooks/useNetworkState";
 import { NetworkStatusBanner } from "../src/components/NetworkStatusBanner";
+import { CopyFeedbackBanner } from "../src/components/CopyFeedbackBanner";
 
 export default function ReceiveScreen() {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const { publicKey, error } = useWalletStore();
-  const { copy } = useCopyToClipboard();
+  const { copy, copiedField, reset } = useCopyToClipboard();
+  const [copyFailed, setCopyFailed] = useState(false);
   const { state: networkState, retry } = useNetworkState({ error });
 
   const [showRequestFields, setShowRequestFields] = useState(false);
@@ -42,9 +44,17 @@ export default function ReceiveScreen() {
   const isRequestPayload = isPaymentRequestPayload(payload);
 
   const handleCopyAddress = async () => {
-    if (publicKey) {
-      await copy(publicKey, 'address');
+    if (!publicKey) return;
+    setCopyFailed(false);
+    const result = await copy(publicKey, 'address');
+    if (!result.ok) {
+      setCopyFailed(true);
     }
+  };
+
+  const handleDismissCopyFeedback = () => {
+    reset();
+    setCopyFailed(false);
   };
 
   // Share the receive payload (address or payment request) via OS share sheet
@@ -132,13 +142,25 @@ export default function ReceiveScreen() {
         <Button
           title="Copy Address"
           onPress={handleCopyAddress}
+          disabled={!publicKey}
           style={styles.actionButton}
         />
         <Button
           title="Share"
           variant="secondary"
           onPress={handleShare}
+          disabled={!publicKey}
           style={styles.actionButton}
+        />
+      </View>
+
+      <View style={styles.feedbackContainer}>
+        <CopyFeedbackBanner
+          status={copyFailed ? "error" : copiedField === "address" ? "success" : null}
+          successMessage="Public key copied to clipboard"
+          errorMessage="Couldn't copy public key. Select the address above to copy it manually."
+          onDismiss={handleDismissCopyFeedback}
+          testID="receive-copy-feedback"
         />
       </View>
     </View>
@@ -207,5 +229,8 @@ const createStyles = (colors: ThemeColors) =>
     actionButton: {
       flex: 1,
       marginHorizontal: SIZES.xs,
+    },
+    feedbackContainer: {
+      width: "100%",
     },
   });
