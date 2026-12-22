@@ -21,7 +21,7 @@ import { SIZES, RADIUS, ThemeColors } from "../src/constants/theme";
 import { useTheme } from "../src/hooks/useTheme";
 import { useAppStore, Contact } from "../src/store/appStore";
 import { validateAddress } from "../src/utils/validation";
-import { Trash2, User, AlertTriangle, Pencil } from "lucide-react-native";
+import { Trash2, User, AlertTriangle, Pencil, Search, X } from "lucide-react-native";
 import { EmptyState } from "../src/components/EmptyState";
 import { useConfirm } from "../src/hooks/useConfirm";
 
@@ -48,6 +48,18 @@ export default function ContactsScreen() {
   const [keyError, setKeyError] = useState<string | undefined>();
   const [foundDuplicate, setFoundDuplicate] = useState<Contact | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [search, setSearch] = useState("");
+
+  // ── Filtered contacts ───────────────────────────────────────────────────────
+  const filteredContacts = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return contacts;
+    return contacts.filter(
+      (contact) =>
+        contact.name.toLowerCase().includes(query) ||
+        contact.publicKey.toLowerCase().includes(query),
+    );
+  }, [contacts, search]);
 
   // ── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -341,17 +353,54 @@ export default function ContactsScreen() {
                 />
               </View>
 
+              {/* ── Search ──────────────────────────────────────────────────────── */}
+              <Input
+                  label="Search contacts"
+                  placeholder="Search by name or public key..."
+                  value={search}
+                  onChangeText={setSearch}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  accessibilityLabel="Search contacts by name or public key"
+                  leftIcon={<Search color={colors.textMuted} size={18} />}
+                  rightIcon={
+                    search.length > 0 ? (
+                        <TouchableOpacity
+                            onPress={() => setSearch("")}
+                            accessibilityLabel="Clear search"
+                            accessibilityRole="button"
+                        >
+                          <X color={colors.textMuted} size={18} />
+                        </TouchableOpacity>
+                    ) : undefined
+                  }
+              />
+
               {/* ── Contact list ─────────────────────────────────────────────────── */}
               <FlatList
-                  data={contacts}
+                  data={filteredContacts}
                   keyExtractor={(item) => item.id}
                   contentContainerStyle={styles.listContent}
+                  keyboardShouldPersistTaps="handled"
                   ListEmptyComponent={
-                    <EmptyState
-                        icon={<User color={colors.textMuted} size={48} />}
-                        title="No contacts yet"
-                        message="Add a contact manually or scan a QR code."
-                    />
+                    search.trim() ? (
+                      <EmptyState
+                          icon={<Search color={colors.textMuted} size={48} />}
+                          title="No matching contacts"
+                          message={`No contacts match "${search.trim()}".`}
+                          action={{
+                            label: "Clear search",
+                            onPress: () => setSearch(""),
+                            variant: "outline",
+                          }}
+                      />
+                    ) : (
+                      <EmptyState
+                          icon={<User color={colors.textMuted} size={48} />}
+                          title="No contacts yet"
+                          message="Add a contact manually or scan a QR code."
+                      />
+                    )
                   }
                   renderItem={({ item }) => (
                       <View style={styles.contactItem}>
