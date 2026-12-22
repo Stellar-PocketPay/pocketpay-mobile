@@ -117,6 +117,12 @@ export default function SettingsScreen() {
               style={styles.menuButton}
             />
             <Button
+              title="About PocketPay"
+              variant="outline"
+              onPress={() => router.push('/about')}
+              style={styles.menuButton}
+            />
+            <Button
               title={showSecret ? "Hide Export Menu" : "Export Secret Key"}
               variant="outline"
               onPress={handleExportKey}
