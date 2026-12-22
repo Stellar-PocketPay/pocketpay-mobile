@@ -4,6 +4,8 @@ import { useRouter } from 'expo-router';
 import { AsyncActionButton } from '../../src/components/AsyncActionButton';
 import { SIZES, ThemeColors } from '../../src/constants/theme';
 import { useTheme } from '../../src/hooks/useTheme';
+import { OnboardingProgress } from '../../src/components/OnboardingProgress';
+import { CREATE_ONBOARDING_STEPS } from '../../src/constants/onboarding';
 import { CheckCircle } from 'lucide-react-native';
 
 export default function WalletCreationSuccessScreen() {
@@ -17,6 +19,7 @@ export default function WalletCreationSuccessScreen() {
 
   return (
     <View style={styles.container}>
+      <OnboardingProgress steps={CREATE_ONBOARDING_STEPS} currentStep={3} />
       <View style={styles.content}>
         <View style={styles.successIcon}>
           <CheckCircle color={colors.success} size={64} />

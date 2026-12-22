@@ -5,6 +5,8 @@ import { StrKey } from '@stellar/stellar-sdk';
 import { AsyncActionButton } from '../../src/components/AsyncActionButton';
 import { FormField } from '../../src/components/FormField';
 import { WalletEmptyState } from '../../src/components/WalletEmptyState';
+import { OnboardingProgress } from '../../src/components/OnboardingProgress';
+import { IMPORT_ONBOARDING_STEPS } from '../../src/constants/onboarding';
 import { SIZES, RADIUS, ThemeColors } from '../../src/constants/theme';
 import { useTheme } from '../../src/hooks/useTheme';
 import { useWalletStore } from '../../src/store/walletStore';
@@ -151,6 +153,7 @@ export default function ImportWalletScreen() {
   if (isSuccess) {
     return (
       <View style={styles.container}>
+        <OnboardingProgress steps={IMPORT_ONBOARDING_STEPS} currentStep={2} />
         <View style={styles.contentCenter}>
           <View style={styles.successIcon}>
             <CheckCircle color={colors.success} size={64} />
@@ -172,6 +175,7 @@ export default function ImportWalletScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <View style={styles.content}>
+        <OnboardingProgress steps={IMPORT_ONBOARDING_STEPS} currentStep={1} />
         <View style={styles.header}>
           <Text style={styles.title}>Import Wallet</Text>
           <Text style={styles.subtitle}>

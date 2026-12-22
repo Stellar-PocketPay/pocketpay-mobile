@@ -31,5 +31,7 @@ export { BalanceDisplay } from "./BalanceDisplay";
 export type { BalanceDisplayProps } from "./BalanceDisplay";
 export { FundingStatusBanner } from "./FundingStatusBanner";
 export type { FundingStatusBannerProps } from "./FundingStatusBanner";
+export { OnboardingProgress } from "./OnboardingProgress";
+export type { OnboardingProgressProps } from "./OnboardingProgress";
 export { VaultErrorBanner } from "./VaultErrorBanner";
 export type { VaultErrorBannerProps } from "./VaultErrorBanner";

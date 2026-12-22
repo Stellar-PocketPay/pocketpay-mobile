@@ -10,6 +10,8 @@ import { useWalletStore } from '../../src/store/walletStore';
 import { WALLET_SAVE_FAILURE_MESSAGE } from '../../src/utils/walletStorageErrors';
 import { AlertTriangle, Info, Shield, CheckCircle } from 'lucide-react-native';
 import { SecretKeyReveal } from '../../src/components/SecretKeyReveal';
+import { OnboardingProgress } from '../../src/components/OnboardingProgress';
+import { CREATE_ONBOARDING_STEPS } from '../../src/constants/onboarding';
 import type { OnboardingError, StorageError } from '../../src/types/onboarding';
 import {
   classifyOnboardingError,
@@ -140,6 +142,7 @@ export default function CreateWalletScreen() {
   if (!keypair) {
     return (
       <View style={styles.container}>
+        <OnboardingProgress steps={CREATE_ONBOARDING_STEPS} currentStep={1} />
         <View style={styles.content}>
           <View style={styles.infoBanner}>
             <Info color={colors.primary} size={20} />
@@ -161,6 +164,7 @@ export default function CreateWalletScreen() {
   // ── Keypair Reveal State ───────────────────────────────────
   return (
     <ScrollView contentContainerStyle={styles.scrollContainer} bounces={false}>
+      <OnboardingProgress steps={CREATE_ONBOARDING_STEPS} currentStep={2} />
       <View style={styles.warningCard}>
         <AlertTriangle color={colors.warning} size={32} style={{ marginBottom: SIZES.sm }} />
         <Text style={styles.warningTitle}>Save Your Secret Key</Text>
