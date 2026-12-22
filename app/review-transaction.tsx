@@ -30,7 +30,11 @@ import {
   ScreenHeader,
   StatusBadge,
 } from '@/components';
-import { UNCONFIRMED_SUBMISSION_MESSAGE } from '../src/utils/paymentErrors';
+import {
+  classifyPaymentError,
+  UNCONFIRMED_SUBMISSION_MESSAGE,
+  type PaymentRecoveryActionType,
+} from '../src/utils/paymentErrors';
 
 /** Copy for each in-flight signing phase, shared by the visible card and its screen-reader label. */
 const PHASE_COPY = {
@@ -219,12 +223,44 @@ export default function ReviewTransactionScreen() {
   };
 
   const handleRetry = () => {
+    void handleConfirmSign();
+  };
+
+  const handleEditDetails = () => {
     store.reset();
+    router.back();
+  };
+
+  const handleFundAccount = () => {
+    store.reset();
+    router.replace('/(tabs)');
+  };
+
+  const handleViewHelp = () => {
+    router.push('/diagnostics');
   };
 
   const handleDismissError = () => {
     store.reset();
     router.back();
+  };
+
+  const failureGuidance =
+    phase === 'failed' && error
+      ? classifyPaymentError(error.raw ?? error.message)
+      : null;
+  const failureMessage =
+    failureGuidance?.failureType === 'unknown' &&
+    error?.message === UNCONFIRMED_SUBMISSION_MESSAGE
+      ? UNCONFIRMED_SUBMISSION_MESSAGE
+      : failureGuidance?.message ?? '';
+
+  const failureActionHandlers: Record<PaymentRecoveryActionType, () => void> = {
+    retry: handleRetry,
+    edit_details: handleEditDetails,
+    fund_account: handleFundAccount,
+    view_help: handleViewHelp,
+    dismiss: handleDismissError,
   };
 
   const reviewItems: ReviewItem[] = useMemo(() => {
@@ -324,22 +360,34 @@ export default function ReviewTransactionScreen() {
       )}
 
       {/* Failure State */}
-      {phase === 'failed' && error && (
+      {phase === 'failed' && error && failureGuidance && (
         <View style={[styles.resultCard, { backgroundColor: colors.surface, borderColor: colors.error }]}>
           <XCircle size={24} color={colors.error} />
           <View style={styles.statusTextGroup}>
             <View style={styles.statusTitleRow}>
-              <Text style={[styles.statusTitle, { color: colors.error }]}>Transaction Failed</Text>
+              <Text style={[styles.statusTitle, { color: colors.error }]}>
+                {failureGuidance.title}
+              </Text>
               <StatusBadge text="Failed" tone="error" />
             </View>
-            <Text style={[styles.errorText, { color: colors.textSecondary }]}>{error.message}</Text>
+            <Text style={[styles.errorText, { color: colors.textSecondary }]}>
+              {failureMessage}
+            </Text>
+            <Text style={[styles.errorText, { color: colors.textMuted }]}>
+              {failureGuidance.action}
+            </Text>
           </View>
-          <Button
-            title="Dismiss"
-            variant="secondary"
-            onPress={handleDismissError}
-            style={styles.retryButton}
-          />
+          <View style={styles.failureActions}>
+            {failureGuidance.actions.map((item) => (
+              <Button
+                key={item.type}
+                title={item.label}
+                variant={item.variant ?? 'secondary'}
+                onPress={failureActionHandlers[item.type]}
+                style={styles.failureActionButton}
+              />
+            ))}
+          </View>
         </View>
       )}
 
@@ -471,6 +519,17 @@ const createStyles = (colors: ThemeColors) =>
     retryButton: {
       marginTop: SIZES.sm,
       alignSelf: 'flex-start',
+    },
+    failureActions: {
+      width: '100%',
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: SIZES.sm,
+      marginTop: SIZES.sm,
+    },
+    failureActionButton: {
+      flexGrow: 1,
+      minWidth: 120,
     },
     securityNotice: {
       flexDirection: 'row',

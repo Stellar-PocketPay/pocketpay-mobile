@@ -2,7 +2,11 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { COLORS, SIZES, RADIUS } from '../constants/theme';
 import { Button } from './Button';
-import { classifyPaymentError, type RecoveryGuidance } from '../utils/paymentErrors';
+import {
+  classifyPaymentError,
+  type PaymentRecoveryActionType,
+  type RecoveryGuidance,
+} from '../utils/paymentErrors';
 import { AlertTriangle, WifiOff, XCircle } from 'lucide-react-native';
 
 interface PaymentErrorBannerProps {
@@ -10,6 +14,12 @@ interface PaymentErrorBannerProps {
   error: Error | null;
   /** Called when the user taps "Try Again". */
   onRetry?: () => void;
+  /** Called when the user taps "Edit Details". */
+  onEditDetails?: () => void;
+  /** Called when the user taps "Fund Account". */
+  onFundAccount?: () => void;
+  /** Called when the user taps "View Help". */
+  onViewHelp?: () => void;
   /** Called when the user taps "Go Back" or dismiss. */
   onDismiss?: () => void;
 }
@@ -23,6 +33,9 @@ interface PaymentErrorBannerProps {
 export const PaymentErrorBanner: React.FC<PaymentErrorBannerProps> = ({
   error,
   onRetry,
+  onEditDetails,
+  onFundAccount,
+  onViewHelp,
   onDismiss,
 }) => {
   const guidance: RecoveryGuidance = error ? classifyPaymentError(error) : {
@@ -31,9 +44,23 @@ export const PaymentErrorBanner: React.FC<PaymentErrorBannerProps> = ({
     action: 'Please try again.',
     canRetry: true,
     shouldNavigateBack: false,
+    failureType: 'unknown',
+    actions: [{ type: 'retry', label: 'Try Again', variant: 'primary' }],
   };
 
-  const isNetworkError = guidance.title === 'Network Error';
+  const isNetworkError = guidance.failureType === 'network';
+
+  const actionHandlers: Record<PaymentRecoveryActionType, (() => void) | undefined> = {
+    retry: onRetry,
+    edit_details: onEditDetails,
+    fund_account: onFundAccount,
+    view_help: onViewHelp,
+    dismiss: onDismiss,
+  };
+
+  const availableActions = guidance.actions.filter((item) => Boolean(actionHandlers[item.type]));
+  const hasDismissAction = availableActions.some((item) => item.type === 'dismiss');
+  const showFallbackDismiss = Boolean(onDismiss) && !hasDismissAction;
 
   return (
     <View style={styles.container}>
@@ -54,18 +81,19 @@ export const PaymentErrorBanner: React.FC<PaymentErrorBannerProps> = ({
       </View>
 
       <View style={styles.buttonRow}>
-        {guidance.canRetry && onRetry && (
+        {availableActions.map((item) => (
           <Button
-            title="Try Again"
-            variant="primary"
-            onPress={onRetry}
+            key={item.type}
+            title={item.label}
+            variant={item.variant ?? 'secondary'}
+            onPress={actionHandlers[item.type]!}
             style={styles.button}
           />
-        )}
-        {onDismiss && (
+        ))}
+        {showFallbackDismiss && onDismiss && (
           <Button
             title={guidance.shouldNavigateBack ? 'Go Back' : 'Dismiss'}
-            variant={guidance.canRetry ? 'outline' : 'primary'}
+            variant={availableActions.length === 0 ? 'primary' : 'outline'}
             onPress={onDismiss}
             style={styles.button}
           />
@@ -117,9 +145,11 @@ const styles = StyleSheet.create({
   },
   buttonRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: SIZES.sm,
   },
   button: {
     flex: 1,
+    minWidth: 120,
   },
 });

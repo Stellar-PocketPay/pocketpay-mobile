@@ -211,7 +211,19 @@ export const sendXlmTransaction = async (
     return response;
   } catch (error: any) {
     console.error('Error sending transaction:', error?.response?.data || error);
-    throw new Error(error?.response?.data?.extras?.result_codes?.transaction || 'Transaction failed');
+    const resultCodes = error?.response?.data?.extras?.result_codes;
+    const transactionCode = resultCodes?.transaction;
+    const operationCodes = Array.isArray(resultCodes?.operations)
+      ? resultCodes.operations
+      : [];
+    const codes = [
+      ...(Array.isArray(transactionCode) ? transactionCode : transactionCode ? [transactionCode] : []),
+      ...operationCodes,
+    ];
+    if (codes.length > 0) {
+      throw new Error(codes.join(' '));
+    }
+    throw new Error(error?.message || 'Transaction failed');
   }
 };
 
